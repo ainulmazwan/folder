@@ -1,3 +1,5 @@
+"use client";
+
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
@@ -10,11 +12,51 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import Link from "next/link";
+import { login } from "@/lib/api/auth";
+import { useState, FormEvent } from "react";
+import { toast } from "sonner";
+import { setCookie } from "cookies-next";
+import { useRouter } from "next/navigation";
 
 export function LoginForm({
   className,
   ...props
 }: React.ComponentProps<"div">) {
+  const router = useRouter();
+
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+
+  const handleFormSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+
+    // 1. make sure all the fields are filled
+    if (!email || !password) {
+      toast.error("All the fields are required");
+      return;
+    }
+
+    try {
+      // 3. trigger the login function
+      const user = await login({
+        email: email,
+        password: password,
+      });
+
+      // 4. save user data to cookies
+      setCookie("note_app_user", JSON.stringify(user), {
+        maxAge: 60 * 60 * 8, // 8 hours
+      });
+
+      // 5. show success message
+      toast.success("Account created successfully");
+
+      // 6. redirect to homepage
+      router.push("/");
+    } catch (error: any) {
+      toast.error(error.message || "something went wrong");
+    }
+  };
   return (
     <div className={cn("flex flex-col gap-6", className)} {...props}>
       <Card>
@@ -25,7 +67,7 @@ export function LoginForm({
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form>
+          <form onSubmit={handleFormSubmit}>
             <div className="flex flex-col gap-6">
               <div className="grid gap-3">
                 <Label htmlFor="email">Email</Label>
@@ -33,6 +75,8 @@ export function LoginForm({
                   id="email"
                   type="email"
                   placeholder="m@example.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
                   required
                 />
               </div>
@@ -46,7 +90,13 @@ export function LoginForm({
                     Forgot your password?
                   </a>
                 </div>
-                <Input id="password" type="password" required />
+                <Input
+                  id="password"
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                />
               </div>
               <div className="flex flex-col gap-3">
                 <Button type="submit" className="w-full">
